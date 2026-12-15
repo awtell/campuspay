@@ -63,3 +63,15 @@ def test_transfer_unknown_account_raises(funded_repo):
     with pytest.raises(AccountNotFoundError):
         funded_repo.transfer("alice.epita", "ghost.user", 500)
 
+
+
+# ==============================================================================
+# Cycle 4: Edge cases
+# ==============================================================================
+
+def test_transfer_exact_full_balance(funded_repo):
+    """Boundary: sending the entire balance is allowed and leaves exactly 0."""
+    funded_repo.transfer("bob.epita", "alice.epita", 2000)
+
+    assert funded_repo.get_wallet("bob.epita").balance_cents == 0
+    assert funded_repo.get_wallet("alice.epita").balance_cents == 7000

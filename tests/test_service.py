@@ -95,3 +95,31 @@ def test_pay_with_discount_insufficient_funds_raises(monkeypatch, funded_repo):
         service.pay_with_discount("bob.epita", 5000, "Computer monitor")
 
     assert funded_repo.get_wallet("bob.epita").balance_cents == 2000
+
+# ==============================================================================
+# Cycle 4: Edge cases
+# ==============================================================================
+
+def test_pay_standard_profile_pays_full_price(monkeypatch, funded_repo):
+    """A 'standard' student gets no discount and is charged the full price."""
+    monkeypatch.setenv("CAMPUSPAY_API_KEY", "test_key")
+    monkeypatch.setattr(requests, "post", lambda *a, **k: DummyResponse(status_code=200))
+    service = PaymentService(funded_repo)
+
+    charged = service.pay_with_discount("bob.epita", 1000, "Sandwich")
+
+    assert charged == 1000
+    assert funded_repo.get_wallet("bob.epita").balance_cents == 1000
+
+
+def test_pay_insufficient_funds_sends_no_notification(monkeypatch, funded_repo):
+    """A rejected payment must never trigger an outbound notification."""
+    monkeypatch.setenv("CAMPUSPAY_API_KEY", "test_key")
+    calls = []
+    monkeypatch.setattr(requests, "post", lambda *a, **k: calls.append(k) or DummyResponse(200))
+    service = PaymentService(funded_repo)
+
+    with pytest.raises(InsufficientFundsError):
+        service.pay_with_discount("bob.epita", 5000, "Computer monitor")
+
+    assert calls == []
